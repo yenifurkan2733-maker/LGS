@@ -1,0 +1,75 @@
+<!DOCTYPE html><html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>LGS Türkçe Çarkıfelek 4 Takım - Tam Sürüm</title>
+<style>
+body{font-family:Arial;text-align:center;background:#eef2f7;}
+h1{margin-top:20px;}
+#teacherPanel{background:#ddd;padding:15px;margin:20px;}
+#word{font-size:40px;letter-spacing:10px;margin:20px;}
+#clue{font-size:22px;margin:15px;color:#444;}
+button{font-size:18px;padding:10px 20px;margin:10px;}
+#wheelResult{font-size:30px;color:red;margin:15px;}
+.score{font-size:22px;margin:10px;display:inline-block;width:180px;}
+#keyboard{margin:20px;}
+.key{padding:10px 15px;margin:3px;background:#ccc;border:none;border-radius:5px;cursor:pointer;font-size:16px;}
+.key:disabled{background:#999;cursor:default;}
+#wheelCanvas{margin:20px;}
+</style>
+</head>
+<body>
+<h1>🎡 LGS Türkçe Çarkıfelek - 4 Takım Tam Sürüm</h1>
+<div id="teacherPanel">
+<h3>Öğretmen Paneli</h3>
+<input id="secretWord" placeholder="Kelimeyi yaz">
+<input id="clueInput" placeholder="İpucu yaz">
+<button onclick="startGame()">Oyunu Başlat</button>
+<button onclick="randomWord()">Hazır Kelime</button>
+</div>
+<div id="clue"></div>
+<div id="word"></div>
+<canvas id="wheelCanvas" width="400" height="400"></canvas>
+<button onclick="spinWheel()">Çarkı Çevir</button>
+<div id="wheelResult"></div>
+<div id="keyboard"></div>
+<div class="score">Takım 1: <span id="score1">0</span></div>
+<div class="score">Takım 2: <span id="score2">0</span></div>
+<div class="score">Takım 3: <span id="score3">0</span></div>
+<div class="score">Takım 4: <span id="score4">0</span></div>
+<button onclick="switchTeam()">Takım Değiştir</button>
+<audio id="spinSound" src="https://freesound.org/data/previews/210/210777_4019020-lq.mp3"></audio>
+<script>
+let word="";
+let display=[];
+let wheel=[100,200,300,400,500,600,700,800,900,1000,"PAS","PAS","PAS"];
+let currentValue=0;
+let team=1;
+let scores=[0,0,0,0];
+const letters="ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ";
+const wheelCanvas=document.getElementById('wheelCanvas');
+const ctx=wheelCanvas.getContext('2d');
+const spinSound=document.getElementById('spinSound');
+const wheelColors=['#FF9999','#FFCC99','#FFFF99','#CCFF99','#99FF99','#99FFFF','#99CCFF','#CC99FF','#FF99FF','#FF6699','#CCCCCC','#999999','#666666'];
+const segments=wheel.length;
+const anglePerSegment=2*Math.PI/segments;const words=[ {"w":"KİŞİLEŞTİRME","c":"İnsan dışındaki varlıklara insan özelliği verme"}, {"w":"ÖRTÜLÜ ANLAM","c":"Cümlede açıkça söylenmeyen ama çıkarılan anlam"}, {"w":"VARSAYIM","c":"Gerçek olmayan durumu doğru kabul etme"}, {"w":"OLASILIK","c":"Bir olayın gerçekleşme ihtimali"}, {"w":"KARŞILAŞTIRMA","c":"İki varlığı benzer veya farklı yönleriyle inceleme"}, {"w":"NESNEL YARGI","c":"Kişisel görüş içermeyen yargı"}, {"w":"ÖZNEL YARGI","c":"Kişisel düşünce içeren yargı"}, {"w":"DOLAYLAMA","c":"Bir kavramı birden fazla kelime ile anlatma"}, {"w":"ÇIKARIM","c":"Verilen bilgilerden yeni sonuç elde etme"}, {"w":"ABARTMA","c":"Bir durumu olduğundan büyük veya küçük gösterme"} ];
+
+function randomWord(){ if(words.length === 0) return; let rIndex=Math.floor(Math.random()*words.length); let r=words[rIndex]; word=r.w.toUpperCase(); document.getElementById("secretWord").value=word; document.getElementById("clueInput").value=r.c; startGame(); }
+
+function startGame(){ display=[]; for(let i=0;i<word.length;i++){ if(word[i]==" ") display.push(" "); else display.push("_"); } document.getElementById("clue").innerText="İpucu: "+document.getElementById("clueInput").value; updateWord(); createKeyboard(); drawWheel(); }
+
+function updateWord(){document.getElementById("word").innerText=display.join(" ");}
+
+function spinWheel(){ spinSound.play(); let random=wheel[Math.floor(Math.random()*wheel.length)]; currentValue=random; document.getElementById("wheelResult").innerText=random; rotateWheel(random); if(random=="PAS") switchTeam(); }
+
+function createKeyboard(){ let container=document.getElementById("keyboard"); container.innerHTML=""; for(let l of letters){ let btn=document.createElement("button"); btn.innerText=l; btn.className="key"; btn.onclick=()=>guessLetter(l,btn); container.appendChild(btn); } }
+
+function guessLetter(letter,btn){ let count=0; for(let i=0;i<word.length;i++){if(word[i]==letter){display[i]=letter;count++;}} updateWord(); btn.disabled=true; if(count>0 && currentValue!="PAS"){ scores[team-1]+=currentValue*count; document.getElementById("score"+team).innerText=scores[team-1]; }else{switchTeam();} }
+
+function switchTeam(){team = team==4 ? 1 : team+1; alert("Sıra Takım "+team);}
+
+function drawWheel(){ ctx.clearRect(0,0,400,400); for(let i=0;i<segments;i++){ ctx.beginPath(); ctx.moveTo(200,200); ctx.arc(200,200,180,i*anglePerSegment,(i+1)*anglePerSegment); ctx.fillStyle=wheelColors[i%wheelColors.length]; ctx.fill(); ctx.stroke(); ctx.save(); ctx.translate(200,200); ctx.rotate((i+0.5)*anglePerSegment); ctx.fillStyle="#000"; ctx.font="16px Arial"; ctx.fillText(wheel[i],120,0); ctx.restore(); } }
+
+function rotateWheel(value){ let rotations=20+Math.floor(Math.random()10); let angle=rotations2*Math.PI + Math.random()*anglePerSegment; let current=0; let step=angle/100; let interval=setInterval(()=>{ current+=step; ctx.save(); ctx.clearRect(0,0,400,400); ctx.translate(200,200); ctx.rotate(current); ctx.translate(-200,-200); drawWheel(); ctx.restore(); if(current>=angle) clearInterval(interval); },10); } </script>
+
+</body>
+</html>
